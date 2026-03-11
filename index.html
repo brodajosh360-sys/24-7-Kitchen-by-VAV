@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAV'S 24/7 Kitchen - 24hr Food Ordering</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 100px;
+        }
+        
+        .slider-container {
+            position: relative;
+            overflow: hidden;
+            height: 400px;
+        }
+        
+        .slider-track {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+            height: 100%;
+        }
+        
+        .slide {
+            min-width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .slider-dots {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+        
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .dot.active {
+            background-color: white;
+            width: 30px;
+            border-radius: 5px;
+        }
+        
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal-content {
+            animation: modalSlideIn 0.3s ease-out;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        .kitchen-card {
+            transition: all 0.3s ease;
+        }
+        
+        .kitchen-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .food-card {
+            transition: all 0.3s ease;
+        }
+        
+        .food-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .cart-bar {
+            box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(234, 88, 12, 0.4);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-white shadow-sm border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="showHome()">
+                    <i data-lucide="utensils" class="w-8 h-8 text-orange-600"></i>
+                    <span class="text-xl font-bold text-gray-900">24/7 Kitchen by VAV</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <nav class="hidden md:flex items-center gap-6 mr-4">
+                        <button onclick="showAboutUs()" class="text-sm font-medium text-gray-700 hover:text-orange-600 transition">About Us</button>
+                        <button onclick="showContactUs()" class="text-sm font-medium text-gray-700 hover:text-orange-600 transition">Contact Us</button>
+                    </nav>
+                    <div class="hidden md:flex items-center gap-2 text-sm text-gray-600 border-l border-gray-200 pl-4">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                        <span>Open 24 Hours</span>
+                    </div>
+                    <button onclick="showCart()" class="relative p-2 hover:bg-gray-100 rounded-full transition">
+                        <i data-lucide="shopping-bag" class="w-6 h-6 text-gray-700"></i>
+                        <span id="cart-badge" class="absolute -top-1 -right-1 bg-orange-600 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full hidden">0</span>
+                    </button>
+                    <button class="md:hidden p-2 hover:bg-gray-100 rounded-full transition" onclick="toggleMobileMenu()">
+                        <i data-lucide="menu" class="w-6 h-6 text-gray-700"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Slider -->
+    <section class="relative">
+        <div class="slider-container">
+            <div class="slider-track" id="sliderTrack">
+                <div class="slide">
+                    <img src="http://static.photos/food/1200x630/1" alt="Delicious Food 1">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end">
+                        <div class="p-8 text-white">
+                            <h2 class="text-3xl font-bold mb-2">Authentic Nigerian Cuisine</h2>
+                            <p class="text-lg opacity-90">Order from the best local kitchens</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="slide">
+                    <img src="http://static.photos/restaurant/1200x630/2" alt="Delicious Food 2">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end">
+                        <div class="p-8 text-white">
+                            <h2 class="text-3xl font-bold mb-2">24/7 Delivery</h2>
+                            <p class="text-lg opacity-90">Anytime, anywhere in Nigeria</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="slide">
+                    <img src="http://static.photos/food/1200x630/3" alt="Delicious Food 3">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end">
+                        <div class="p-8 text-white">
+                            <h2 class="text-3xl font-bold mb-2">Fresh & Hot Meals</h2>
+                            <p class="text-lg opacity-90">Prepared by certified chefs</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="slide">
+                    <img src="http://static.photos/food/1200x630/4" alt="Delicious Food 4">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end">
+                        <div class="p-8 text-white">
+                            <h2 class="text-3xl font-bold mb-2">Quick WhatsApp Ordering</h2>
+                            <p class="text-lg opacity-90">Simple, fast, and reliable</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="slide">
+                    <img src="http://static.photos/food/1200x630/5" alt="Delicious Food 5">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end">
+                        <div class="p-8 text-white">
+                            <h2 class="text-3xl font-bold mb-2">Special Weekend Offers</h2>
+                            <p class="text-lg opacity-90">Up to 20% off on family meals</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="slider-dots" id="sliderDots"></div>
+            <button onclick="prevSlide()" class="absolute left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-2 rounded-full text-white transition">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+            <button onclick="nextSlide()" class="absolute right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-2 rounded-full text-white transition">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden fixed inset-0 z-50 bg-white">
+        <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+            <span class="text-lg font-bold text-gray-900">Menu</span>
+            <button onclick="toggleMobileMenu()" class="p-2 hover:bg-gray-100 rounded-full">
+                <i data-lucide="x" class="w-6 h-6 text-gray-700"></i>
+            </button>
+        </div>
+        <div class="p-4 space-y-4">
+            <button onclick="showAboutUs(); toggleMobileMenu();" class="w-full text-left py-3 px-4 rounded-xl hover:bg-gray-50 font-medium text-gray-700 flex items-center gap-3">
+                <i data-lucide="info" class="w-5 h-5 text-orange-600"></i>
+                About Us
+            </button>
+            <button onclick="showContactUs(); toggleMobileMenu();" class="w-full text-left py-3 px-4 rounded-xl hover:bg-gray-50 font-medium text-gray-700 flex items-center gap-3">
+                <i data-lucide="phone" class="w-5 h-5 text-orange-600"></i>
+                Contact Us
+            </button>
+            <div class="pt-4 border-t border-gray-100">
+                <div class="flex items-center gap-2 text-sm text-gray-600 px-4">
+                    <i data-lucide="clock" class="w-4 h-4 text-orange-600"></i>
+                    <span>Open 24 Hours</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Kitchens Section -->
+        <section id="kitchens-section" class="fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Choose Your Kitchen</h2>
+                <p class="text-gray-600">Select from our verified 24-hour kitchens</p>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="kitchens-grid">
+                <!-- Kitchens will be populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Menu Section (Hidden by default) -->
+        <section id="menu-section" class="hidden fade-in">
+            <button onclick="showHome()" class="mb-6 flex items-center gap-2 text-gray-600 hover:text-orange-600 transition">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <span>Back to Kitchens</span>
+            </button>
+            
+            <div class="bg-white rounded-2xl p-6 mb-8 shadow-sm border border-gray-100">
+                <div class="flex items-start gap-4">
+                    <img id="current-kitchen-image" src="" alt="" class="w-24 h-24 rounded-xl object-cover">
+                    <div>
+                        <h2 id="current-kitchen-name" class="text-2xl font-bold text-gray-900 mb-1"></h2>
+                        <p id="current-kitchen-desc" class="text-gray-600 mb-2"></p>
+                        <div class="flex items-center gap-2 text-sm text-green-600">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span>Open Now • 24 Hours</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-900 mb-4">Available Meals</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="menu-grid">
+                <!-- Menu items will be populated by JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Fixed Cart Bar -->
+    <div id="cart-bar" class="cart-bar fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 z-30 transform translate-y-full transition-transform duration-300">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div class="flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-orange-600"></i>
+                    <span class="font-semibold text-gray-900">Your Order</span>
+                </div>
+                <div class="text-sm text-gray-600">
+                    <span id="cart-count">No items added yet</span>
+                    <span class="mx-2">•</span>
+                    <span class="font-semibold text-gray-900">Total: ₦<span id="cart-total">0</span></span>
+                </div>
+            </div>
+            <button onclick="orderCartOnWhatsApp()" class="btn-primary text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 whitespace-nowrap">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span>Order on WhatsApp</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Order Modal -->
+    <div id="order-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
+        <div class="relative h-full flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                <div class="bg-orange-600 p-4 text-white flex justify-between items-center">
+                    <h3 class="text-lg font-semibold">Complete Your Order</h3>
+                    <button onclick="closeModal()" class="hover:bg-white/20 p-1 rounded-full transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                
+                <div class="p-6">
+                    <div class="flex gap-4 mb-6">
+                        <img id="modal-image" src="" alt="" class="w-24 h-24 rounded-xl object-cover">
+                        <div>
+                            <h4 id="modal-food-name" class="text-xl font-bold text-gray-900 mb-1"></h4>
+                            <p class="text-2xl font-bold text-orange-600">₦<span id="modal-price"></span></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 rounded-xl p-4 mb-6 space-y-2">
+                        <div class="flex items-start gap-2 text-sm text-gray-700">
+                            <i data-lucide="check" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                            <span>Product details verified</span>
+                        </div>
+                        <div class="flex items-start gap-2 text-sm text-gray-700">
+                            <i data-lucide="check" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                            <span>Price confirmed</span>
+                        </div>
+                        <div class="flex items-start gap-2 text-sm text-gray-700">
+                            <i data-lucide="check" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                            <span>Delivery arrangement available</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <button onclick="confirmOrder()" class="btn-primary w-full text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2">
+                            <i data-lucide="message-circle" class="w-5 h-5"></i>
+                            <span>Order on WhatsApp</span>
+                        </button>
+                        <button onclick="closeModal()" class="w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-200 transition">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data
+        const kitchens = [
+            {
+                id: 1,
+                name: "PROMZY IGBO KITCHEN (2-liters Soup Bowls)",
+                description: "Authentic Nigerian Soups and Delicacies Available!",
+                image: "https://i.postimg.cc/sgVF52gL/Whats-App-Image-2026-03-11-at-20-06-14.jpg/1",
+                specialty: "Traditional"
+            },
+            {
+                id: 2,
+                name: "Pasta Palace",
+                description: "Italian-inspired dishes with a Nigerian twist. Fresh pasta and quick noodles.",
+                image: "http://static.photos/restaurant/640x360/2",
+                specialty: "Continental"
+            },
+            {
+                id: 3,
+                name: "Chicken Hut",
+                description: "Premium chicken dishes and grilled specialties. Protein-packed meals.",
+                image: "http://static.photos/food/640x360/3",
+                specialty: "Grill"
+            },
+            {
+                id: 4,
+                name: "Royal Kitchen",
+                description: "Premium dining experience with upscale Nigerian and continental dishes.",
+                image: "http://static.photos/indoor/640x360/4",
+                specialty: "Premium"
+            },
+            {
+                id: 5,
+                name: "Quick Bites",
+                description: "Fast, affordable, and delicious meals for students and busy professionals.",
+                image: "http://static.photos/workspace/640x360/5",
+                specialty: "Fast Food"
+            }
+        ];
+
+        const menuItems = [
+            { id: 1, kitchenId: 1, name: "Ogbono soup", price: 35000, image: "https://i.postimg.cc/6pg1Q6gH/ogbono-788x.webp/10", description: "Traditional Nigerian ogbono soup delicacy" },
+            { id: 2, kitchenId: 1, name: "Egusi Soup", price: 35000, image: "https://i.postimg.cc/VNHMw5hY/Egusi.jpg/11", description: "Melon seed soup with assorted meats" },
+            { id: 3, kitchenId: 1, name: "Oha Soup", price: 35000, image: "https://i.postimg.cc/LsFwT6Dm/a9a5d66c9ff082417f1ea9f051736f93.jpg/12", description: "Traditional soup cooked with fresh Oha." },
+            { id: 4, kitchenId: 2, name: "Spaghetti", price: 1800, image: "http://static.photos/food/640x360/13", description: "Italian pasta with tomato sauce" },
+            { id: 5, kitchenId: 2, name: "Indomie", price: 1000, image: "http://static.photos/food/640x360/14", description: "Special noodles with vegetables" },
+            { id: 6, kitchenId: 3, name: "Rice and Chicken", price: 3000, image: "http://static.photos/food/640x360/15", description: "Grilled chicken with rice" },
+            { id: 7, kitchenId: 3, name: "Fried Rice", price: 2200, image: "http://static.photos/food/640x360/16", description: "Special fried rice with chicken" },
+            { id: 8, kitchenId: 4, name: "Jollof Rice", price: 3500, image: "http://static.photos/food/640x360/17", description: "Premium seafood jollof" },
+            { id: 9, kitchenId: 4, name: "Spaghetti", price: 2500, image: "http://static.photos/food/640x360/18", description: "Seafood pasta deluxe" },
+            { id: 10, kitchenId: 5, name: "Indomie", price: 800, image: "http://static.photos/food/640x360/19", description: "Quick noodles with egg" },
+            { id: 11, kitchenId: 5, name: "Yam and Egg", price: 1200, image: "http://static.photos/food/640x360/20", description: "Fried yam with scrambled eggs" },
+            { id: 12, kitchenId: 1, name: "Fisherman Soup", price: 50000, image: "https://i.postimg.cc/y8pX1fJt/Fishermans-soup.jpg/21", description: "Rich seafood soup packed with fish." },
+            { id: 13, kitchenId: 1, name: "Ofe Onugbu (Bitter Leaf Soup)", price: 30000, image: "https://i.postimg.cc/nzpL6xFC/BUYSOUPS-OFEONUGBU.jpg/22", description: "Flavorful soup made with bitterleaf." },
+            { id: 14, kitchenId: 1, name: "Ofe Owerri", price: 30000, image: "https://i.postimg.cc/15PLwzWn/Untitled-design-2025-12-05T113319-491-1.png/23", description: "Rich traditional soup with assorted meats." },
+            { id: 15, kitchenId: 1, name: "Ofe Nsala (White Soup)", price: 35000, image: "https://i.postimg.cc/YCv8WKw6/White-soup-1.jpg/24", description: "Light spicy soup with fresh fish/assorted meats." },
+            { id: 16, kitchenId: 1, name: "Ofe Akwu (Banga Soup)", price: 30000, image: "https://i.postimg.cc/rFBRQvrt/Banga-Soup-Ofe-Akwu.jpg/25", description: "Palm fruit soup rich traditional flavor." },
+            { id: 17, kitchenId: 1, name: "Okra Soup / Okra Seafood", price: 35000, image: "https://i.postimg.cc/15GV7vcK/Seafood-Okro-Soup.jpg/26", description: "Delicious okra soup with fresh seafood." },
+            { id: 18, kitchenId: 1, name: "Afang Soup", price: 35000, image: "https://i.postimg.cc/0yN5Gntr/sddefault.jpg/27", description: "Vegetable soup cooked with Afang leaves." },
+            { id: 19, kitchenId: 1, name: "Edikaikong", price: 35000, image: "https://i.postimg.cc/50VZgN4W/edikaikong.png/28", description: "Rich vegetable soup with assorted meats." },
+            { id: 20, kitchenId: 1, name: "Atama Soup", price: 35000, image: "https://i.postimg.cc/8PJtFgGD/Atama-Soup.jpg/29", description: "Traditional soup cooked with Atama leaves." },
+            { id: 21, kitchenId: 1, name: "Pepper Soup", price: 20000, image: "https://i.postimg.cc/2612nsvf/Yam-pepper-soup-Photo-Sisi-Jemimah.jpg/30", description: "Hot spicy broth with tender meat/fish." },
+            { id: 22, kitchenId: 1, name: "Isi Ewu", price: 25000, image: "https://i.postimg.cc/gkm3p90s/Isi-ewu.jpg/31", description: "Spicy goat head delicacy Igbo style." },
+            { id: 23, kitchenId: 1, name: "Nkwobi", price: 30000, image: "https://i.postimg.cc/bw2yFrjW/nkwobi-2-5-500x375.jpg/32", description: "Spicy cow foot delicacy traditional." },
+            { id: 24, kitchenId: 1, name: "Abacha Food", price: 20000, image: "https://i.postimg.cc/DZfKFytS/abacha-salad.jpg/33", description: "African salad made with cassava." },
+            { id: 25, kitchenId: 1, name: "Ugba (African Salad)", price: 20000, image: "https://i.postimg.cc/9fJndPnF/ugba-1-3-595x335-jpg.webp/34", description: "Jollof rice with fried chicken" }
+        ];
+
+        // State
+        let cart = [];
+        let currentKitchen = null;
+        let currentSlide = 0;
+        let selectedItem = null;
+        const WHATSAPP_NUMBER = "2348164214411"; // Replace with actual number
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderKitchens();
+            initSlider();
+            lucide.createIcons();
+        });
+
+        // Slider Functions
+        function initSlider() {
+            const track = document.getElementById('sliderTrack');
+            const dotsContainer = document.getElementById('sliderDots');
+            
+            // Create dots
+            for (let i = 0; i < 5; i++) {
+                const dot = document.createElement('button');
+                dot.className = `dot ${i === 0 ? 'active' : ''}`;
+                dot.onclick = () => goToSlide(i);
+                dotsContainer.appendChild(dot);
+            }
+            
+            // Auto slide
+            setInterval(() => {
+                nextSlide();
+            }, 5000);
+        }
+
+        function updateSlider() {
+            const track = document.getElementById('sliderTrack');
+            track.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentSlide);
+            });
+        }
+
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % 5;
+            updateSlider();
+        }
+
+        function prevSlide() {
+            currentSlide = (currentSlide - 1 + 5) % 5;
+            updateSlider();
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlider();
+        }
+
+        // Kitchen Functions
+        function renderKitchens() {
+            const grid = document.getElementById('kitchens-grid');
+            grid.innerHTML = kitchens.map(kitchen => `
+                <div class="kitchen-card bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer" onclick="selectKitchen(${kitchen.id})">
+                    <div class="relative h-48">
+                        <img src="${kitchen.image}" alt="${kitchen.name}" class="w-full h-full object-cover">
+                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-gray-700">
+                            ${kitchen.specialty}
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">${kitchen.name}</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-2">${kitchen.description}</p>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1 text-green-600 text-sm">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                <span>Open</span>
+                            </div>
+                            <span class="text-orange-600 text-sm font-semibold flex items-center gap-1">
+                                View Menu
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            lucide.createIcons();
+        }
+
+        function selectKitchen(kitchenId) {
+            currentKitchen = kitchens.find(k => k.id === kitchenId);
+            const menuItemsForKitchen = menuItems.filter(item => item.kitchenId === kitchenId);
+            
+            // Update menu section
+            document.getElementById('current-kitchen-image').src = currentKitchen.image;
+            document.getElementById('current-kitchen-name').textContent = currentKitchen.name;
+            document.getElementById('current-kitchen-desc').textContent = currentKitchen.description;
+            
+            // Render menu items
+            const menuGrid = document.getElementById('menu-grid');
+            menuGrid.innerHTML = menuItemsForKitchen.map(item => `
+                <div class="food-card bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">
+                    <div class="relative h-48">
+                        <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-5">
+                        <h4 class="text-lg font-bold text-gray-900 mb-1">${item.name}</h4>
+                        <p class="text-gray-500 text-sm mb-3">${item.description}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-2xl font-bold text-orange-600">₦${item.price.toLocaleString()}</span>
+                            <button onclick="addToCart(${item.id})" class="bg-gray-900 hover:bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                                Order Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Switch views
+            document.getElementById('kitchens-section').classList.add('hidden');
+            document.getElementById('menu-section').classList.remove('hidden');
+            window.scrollTo(0, 0);
+            lucide.createIcons();
+        }
+
+        function showHome() {
+            document.getElementById('menu-section').classList.add('hidden');
+            document.getElementById('kitchens-section').classList.remove('hidden');
+            currentKitchen = null;
+            window.scrollTo(0, 0);
+        }
+
+        // Cart Functions
+        function addToCart(itemId) {
+            const item = menuItems.find(i => i.id === itemId);
+            selectedItem = item;
+            
+            // Add to cart
+            cart.push(item);
+            updateCart();
+            
+            // Show modal
+            showModal(item);
+        }
+
+        function updateCart() {
+            const cartBar = document.getElementById('cart-bar');
+            const cartCount = document.getElementById('cart-count');
+            const cartTotal = document.getElementById('cart-total');
+            const cartBadge = document.getElementById('cart-badge');
+            
+            if (cart.length > 0) {
+                cartBar.classList.remove('translate-y-full');
+                cartCount.textContent = `${cart.length} item${cart.length > 1 ? 's' : ''} added`;
+                const total = cart.reduce((sum, item) => sum + item.price, 0);
+                cartTotal.textContent = total.toLocaleString();
+                cartBadge.textContent = cart.length;
+                cartBadge.classList.remove('hidden');
+            } else {
+                cartBar.classList.add('translate-y-full');
+                cartCount.textContent = 'No items added yet';
+                cartTotal.textContent = '0';
+                cartBadge.classList.add('hidden');
+            }
+        }
+
+        function showModal(item) {
+            document.getElementById('modal-food-name').textContent = item.name;
+            document.getElementById('modal-price').textContent = item.price.toLocaleString();
+            document.getElementById('modal-image').src = item.image;
+            
+            const modal = document.getElementById('order-modal');
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('order-modal').classList.add('hidden');
+            selectedItem = null;
+        }
+
+        function confirmOrder() {
+            if (selectedItem) {
+                const message = `Hello, I want to order:\n${selectedItem.name} - ₦${selectedItem.price.toLocaleString()}`;
+                const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+                window.open(whatsappUrl, '_blank');
+                closeModal();
+            }
+        }
+
+        function orderCartOnWhatsApp() {
+            if (cart.length === 0) return;
+            
+            let message = "Hello, I want to order:\n";
+            let total = 0;
+            
+            cart.forEach((item, index) => {
+                message += `${index + 1}. ${item.name} - ₦${item.price.toLocaleString()}\n`;
+                total += item.price;
+            });
+            
+            message += `\nTotal: ₦${total.toLocaleString()}`;
+            
+            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function showCart() {
+            if (cart.length > 0) {
+                // Scroll to bottom to show cart
+                window.scrollTo({
+                    top: document.body.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        // Close modal on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeAboutUs();
+                closeContactUs();
+            }
+        });
+
+        // About Us and Contact Us Functions
+        function showAboutUs() {
+            document.getElementById('about-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAboutUs() {
+            document.getElementById('about-modal').classList.add('hidden');
+        }
+
+        function showContactUs() {
+            document.getElementById('contact-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeContactUs() {
+            document.getElementById('contact-modal').classList.add('hidden');
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+    </script>
+
+    <!-- About Us Modal -->
+    <div id="about-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0" onclick="closeAboutUs()"></div>
+        <div class="relative h-full flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+                <div class="bg-orange-600 p-4 text-white flex justify-between items-center sticky top-0">
+                    <h3 class="text-lg font-semibold flex items-center gap-2">
+                        <i data-lucide="info" class="w-5 h-5"></i>
+                        About Us
+                    </h3>
+                    <button onclick="closeAboutUs()" class="hover:bg-white/20 p-1 rounded-full transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                
+                <div class="p-6 md:p-8">
+                    <div class="text-center mb-8">
+                        <div class="inline-flex items-center justify-center w-20 h-20 bg-orange-100 rounded-full mb-4">
+                            <i data-lucide="utensils" class="w-10 h-10 text-orange-600"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">KitchenConnect Nigeria</h2>
+                        <p class="text-gray-600">Connecting you to the best 24-hour kitchens</p>
+                    </div>
+
+                    <div class="space-y-6 text-gray-700">
+                        <p class="leading-relaxed">
+                            KitchenConnect is Nigeria's premier 24-hour food ordering platform, designed to connect hungry customers with verified local kitchens that never sleep. Whether it's 2 PM or 2 AM, we've got you covered with authentic Nigerian cuisine and continental dishes.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+                            <div class="text-center p-4 bg-gray-50 rounded-xl">
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                    <i data-lucide="clock" class="w-6 h-6 text-orange-600"></i>
+                                </div>
+                                <h4 class="font-semibold text-gray-900 mb-1">24/7 Service</h4>
+                                <p class="text-sm text-gray-600">Always open, always ready</p>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-xl">
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                    <i data-lucide="shield-check" class="w-6 h-6 text-orange-600"></i>
+                                </div>
+                                <h4 class="font-semibold text-gray-900 mb-1">Verified Kitchens</h4>
+                                <p class="text-sm text-gray-600">Quality you can trust</p>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-xl">
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                    <i data-lucide="zap" class="w-6 h-6 text-orange-600"></i>
+                                </div>
+                                <h4 class="font-semibold text-gray-900 mb-1">Fast Delivery</h4>
+                                <p class="text-sm text-gray-600">Quick to your doorstep</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 p-4 bg-orange-50 rounded-xl border border-orange-100">
+                            <h4 class="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                                <i data-lucide="heart" class="w-5 h-5 text-orange-600"></i>
+                                Our Mission
+                            </h4>
+                            <p class="text-gray-700">
+                                To make quality food accessible to everyone in Nigeria, anytime they need it. We believe that great meals shouldn't be limited by time or location.
+                            </p>
+                        </div>
+                    </div>
+
+                    <button onclick="closeAboutUs()" class="w-full mt-8 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-200 transition">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Us Modal -->
+    <div id="contact-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0" onclick="closeContactUs()"></div>
+        <div class="relative h-full flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                <div class="bg-orange-600 p-4 text-white flex justify-between items-center">
+                    <h3 class="text-lg font-semibold flex items-center gap-2">
+                        <i data-lucide="phone" class="w-5 h-5"></i>
+                        Contact Us
+                    </h3>
+                    <button onclick="closeContactUs()" class="hover:bg-white/20 p-1 rounded-full transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                
+                <div class="p-6">
+                    <p class="text-gray-600 mb-6 text-center">Have questions or need help with your order? Reach out to us!</p>
+                    
+                    <div class="space-y-4">
+                        <a href="https://wa.me/2348164214411" target="_blank" class="flex items-center gap-4 p-4 bg-green-50 rounded-xl hover:bg-green-100 transition border border-green-100">
+                            <div class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="message-circle" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">WhatsApp</h4>
+                                <p class="text-sm text-gray-600">+2348164214411</p>
+                            </div>
+                        </a>
+
+                        <a href="tel:+2348012345678" class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition border border-gray-100">
+                            <div class="w-12 h-12 bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="phone" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Phone</h4>
+                                <p class="text-sm text-gray-600">+2348164214411</p>
+                            </div>
+                        </a>
+
+                        <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
+                            <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="mail" class="w-6 h-6 text-orange-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Email</h4>
+                                <p class="text-sm text-gray-600">info@vision-adonaiventures.com</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="map-pin" class="w-6 h-6 text-blue-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Address</h4>
+                                <p class="text-sm text-gray-600">Lagos, Nigeria</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-6 border-t border-gray-100">
+                        <p class="text-xs text-gray-500 text-center mb-4">Follow us on social media</p>
+                        <div class="flex justify-center gap-4">
+                            <a href="#" class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-orange-100 hover:text-orange-600 transition">
+                                <i data-lucide="instagram" class="w-5 h-5"></i>
+                            </a>
+                            <a href="#" class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-orange-100 hover:text-orange-600 transition">
+                                <i data-lucide="twitter" class="w-5 h-5"></i>
+                            </a>
+                            <a href="#" class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-orange-100 hover:text-orange-600 transition">
+                                <i data-lucide="facebook" class="w-5 h-5"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <button onclick="closeContactUs()" class="w-full mt-6 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-200 transition">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white mt-16 pb-32">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div class="col-span-1 md:col-span-1">
+                    <div class="flex items-center gap-2 mb-4">
+                        <i data-lucide="utensils" class="w-8 h-8 text-orange-500"></i>
+                        <span class="text-xl font-bold">24/7 Kitchen by VAV</span>
+                    </div>
+                    <p class="text-gray-400 text-sm leading-relaxed mb-4">
+                        Nigeria's 24-hour food ordering platform. Connecting you to quality kitchens anytime, anywhere.
+                    </p>
+                    <div class="flex gap-3">
+                        <a href="#" class="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center hover:bg-orange-600 transition">
+                            <i data-lucide="instagram" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#" class="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center hover:bg-orange-600 transition">
+                            <i data-lucide="twitter" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#" class="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center hover:bg-orange-600 transition">
+                            <i data-lucide="facebook" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4 text-white">Quick Links</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><button onclick="showHome()" class="hover:text-orange-500 transition">Home</button></li>
+                        <li><button onclick="showAboutUs()" class="hover:text-orange-500 transition">About Us</button></li>
+                        <li><button onclick="showContactUs()" class="hover:text-orange-500 transition">Contact Us</button></li>
+                        <li><a href="#" class="hover:text-orange-500 transition">Partner with Us</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4 text-white">Popular Meals</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><span class="hover:text-orange-500 transition">Jollof Rice</span></li>
+                        <li><span class="hover:text-orange-500 transition">Fried Rice</span></li>
+                        <li><span class="hover:text-orange-500 transition">Spaghetti</span></li>
+                        <li><span class="hover:text-orange-500 transition">Indomie</span></li>
+                        <li><span class="hover:text-orange-500 transition">Rice and Chicken</span></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4 text-white">Contact Info</h4>
+                    <ul class="space-y-3 text-sm text-gray-400">
+                        <li class="flex items-start gap-2">
+                            <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 text-orange-500"></i>
+                            <span>Lagos, Nigeria</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-orange-500"></i>
+                            <span>+2348164214411</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="mail" class="w-4 h-4 text-orange-500"></i>
+                            <span>info@vision-adonaiventures.com</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-orange-500"></i>
+                            <span>Open 24/7</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-sm text-gray-500">
+                    © 2026 24/7 Kitchen by VAV. All rights reserved.
+                </p>
+                <div class="flex gap-6 text-sm text-gray-500">
+                    <a href="#" class="hover:text-orange-500 transition">Privacy Policy</a>
+                    <a href="#" class="hover:text-orange-500 transition">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
